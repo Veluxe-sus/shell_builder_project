@@ -1,8 +1,6 @@
 
 import java.io.File;
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.List;
 import java.util.Scanner;
 import java.util.Set;
 
@@ -108,16 +106,9 @@ public class Main {
 
         try {
 
-            List<String> command = new ArrayList<>();
-
-            command.add(executablePath);
-
-            for (int i = 1; i < parts.length; i++) {
-                command.add(parts[i]);
-            }
-
+           
             ProcessBuilder processBuilder
-                    = new ProcessBuilder(command);
+                    = new ProcessBuilder(parts);
 
             Process process = processBuilder.start();
 
