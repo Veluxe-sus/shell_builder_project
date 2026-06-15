@@ -10,7 +10,13 @@ public class Main {
             System.out.print("$ ");
 
             // Read user input
-            String command = scanner.nextLine();
+            String command = scanner.nextLine().trim();
+            if(command.equals("exit")) {
+                break; // Exit the loop if the user types "exit"
+            }
+        
+            
+              
 
             // Print error message
             System.out.println(command + ": command not found");
