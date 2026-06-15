@@ -14,6 +14,11 @@ public class Main {
             if(command.equals("exit")) {
                 break; // Exit the loop if the user types "exit"
             }
+            if(command.startsWith("echo ")) {
+                // Handle echo command
+                String message = command.substring(5); // Get the message after "echo "
+                System.out.println(message);
+            } else {
         
             
               
