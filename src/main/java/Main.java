@@ -1,44 +1,92 @@
+import java.io.File;
 import java.util.Scanner;
+import java.util.Set;
 
 public class Main {
-    public static void main(String[] args) throws Exception {
-        
-       Scanner scanner = new Scanner(System.in);
+
+    private static final Set<String> BUILTINS =
+            Set.of("echo", "exit", "type");
+
+    public static void main(String[] args) {
+        Scanner scanner = new Scanner(System.in);
 
         while (true) {
-            // Display prompt
             System.out.print("$ ");
 
-            // Read user input
-            String command = scanner.nextLine().trim();
-            if(command.equals("exit")) {
-                break; // Exit the loop if the user types "exit"
+            String input = scanner.nextLine();
+
+            if (input.isEmpty()) {
+                continue;
             }
-            else if(command.startsWith("echo ")) {
-                // Handle echo command
-                String message = command.substring(5); // Get the message after "echo "
-                System.out.println(message);
-            } 
-            else if (command.startsWith("type ")) {
-                String input = command.substring(5);
 
-                if (input.equals("echo") ||
-                    input.equals("exit") ||
-                    input.equals("type")) {
+            String[] parts = input.split(" ", 2);
+            String command = parts[0];
+            String arguments = parts.length > 1 ? parts[1] : "";
 
-                    System.out.println(input + " is a shell builtin");
-                } else {
-                    System.out.println(input + ": not found");
-                }
-            }
-            else {
-        
-            
-              
+            switch (command) {
+                case "exit":
+                    handleExit(arguments);
+                    break;
 
-            // Print error message
-            System.out.println(command + ": command not found");
+                case "echo":
+                    handleEcho(arguments);
+                    break;
+
+                case "type":
+                    handleType(arguments);
+                    break;
+
+                default:
+                    System.out.println(command + ": command not found");
             }
         }
+    }
+
+    private static void handleExit(String arguments) {
+        if (arguments.equals("0")) {
+            System.exit(0);
+        }
+    }
+
+    private static void handleEcho(String arguments) {
+        System.out.println(arguments);
+    }
+
+    private static void handleType(String command) {
+        // Check builtins first
+        if (BUILTINS.contains(command)) {
+            System.out.println(command + " is a shell builtin");
+            return;
+        }
+
+        // Search PATH for executables
+        String executablePath = findExecutable(command);
+
+        if (executablePath != null) {
+            System.out.println(command + " is " + executablePath);
+        } else {
+            System.out.println(command + ": not found");
+        }
+    }
+
+    private static String findExecutable(String command) {
+        String path = System.getenv("PATH");
+
+        if (path == null) {
+            return null;
+        }
+
+        // CodeCrafters runs on Linux, so PATH is separated by ':'
+        String[] directories = path.split(":");
+
+        for (String directory : directories) {
+            File file = new File(directory, command);
+
+            if (file.exists() && file.canExecute()) {
+                return file.getAbsolutePath();
+            }
+        }
+
+        return null;
     }
 }
