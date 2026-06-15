@@ -14,11 +14,24 @@ public class Main {
             if(command.equals("exit")) {
                 break; // Exit the loop if the user types "exit"
             }
-            if(command.startsWith("echo ")) {
+            else if(command.startsWith("echo ")) {
                 // Handle echo command
                 String message = command.substring(5); // Get the message after "echo "
                 System.out.println(message);
-            } else {
+            } 
+            else if (command.startsWith("type ")) {
+                String input = command.substring(5);
+
+                if (input.equals("echo") ||
+                    input.equals("exit") ||
+                    input.equals("type")) {
+
+                    System.out.println(input + " is a shell builtin");
+                } else {
+                    System.out.println(input + ": not found");
+                }
+            }
+            else {
         
             
               
