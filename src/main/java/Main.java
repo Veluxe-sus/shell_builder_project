@@ -1,11 +1,15 @@
+
 import java.io.File;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Scanner;
 import java.util.Set;
 
 public class Main {
 
-    private static final Set<String> BUILTINS =
-            Set.of("echo", "exit", "type");
+    private static final Set<String> BUILTINS
+            = Set.of("echo", "exit", "type");
 
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);
@@ -19,9 +23,12 @@ public class Main {
                 continue;
             }
 
-            String[] parts = input.split(" ", 2);
+            String[] parts = input.split(" ");
+
             String command = parts[0];
-            String arguments = parts.length > 1 ? parts[1] : "";
+            String arguments = parts.length > 1
+                    ? String.join(" ", Arrays.copyOfRange(parts, 1, parts.length))
+                    : "";
 
             switch (command) {
                 case "exit":
@@ -37,15 +44,15 @@ public class Main {
                     break;
 
                 default:
-                    System.out.println(command + ": command not found");
+                    runExternalCommand(parts);
             }
         }
     }
 
     private static void handleExit(String arguments) {
-        
+
         System.exit(0);
-        
+
     }
 
     private static void handleEcho(String arguments) {
@@ -88,5 +95,42 @@ public class Main {
         }
 
         return null;
+    }
+
+    private static void runExternalCommand(String[] parts) {
+
+        String executablePath = findExecutable(parts[0]);
+
+        if (executablePath == null) {
+            System.out.println(parts[0] + ": command not found");
+            return;
+        }
+
+        try {
+
+            List<String> command = new ArrayList<>();
+
+            command.add(executablePath);
+
+            for (int i = 1; i < parts.length; i++) {
+                command.add(parts[i]);
+            }
+
+            ProcessBuilder processBuilder
+                    = new ProcessBuilder(command);
+
+            Process process = processBuilder.start();
+
+            process.getInputStream()
+                    .transferTo(System.out);
+
+            process.getErrorStream()
+                    .transferTo(System.err);
+
+            process.waitFor();
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 }
