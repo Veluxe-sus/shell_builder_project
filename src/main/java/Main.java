@@ -1,5 +1,6 @@
 
 import java.io.File;
+import java.io.IOException;
 import java.util.Arrays;
 import java.util.Scanner;
 import java.util.Set;
@@ -9,7 +10,6 @@ public class Main {
     private static final Set<String> BUILTINS
             = Set.of("echo", "exit", "type", "pwd", "cd");
     private static File currentDirectory = new File(System.getProperty("user.dir"));
-    
 
     public static void main(String[] args) {
 
@@ -140,20 +140,34 @@ public class Main {
 
     private static void handleCd(String arguments) {
 
-        if (arguments.isEmpty()) {
-            return;
+        File newDir;
+
+        if (arguments.startsWith("/")) {
+            // Absolute path
+            newDir = new File(arguments);
+        } else {
+            // Relative path
+            newDir = new File(currentDirectory, arguments);
         }
 
-        File newDir = new File(arguments);
+        try {
+            newDir = newDir.getCanonicalFile();
 
-        if (!newDir.exists() || !newDir.isDirectory()) {
+            if (!newDir.exists() || !newDir.isDirectory()) {
+                System.out.println(
+                        "cd: " + arguments
+                        + ": No such file or directory"
+                );
+                return;
+            }
+
+            currentDirectory = newDir;
+
+        } catch (IOException e) {
             System.out.println(
                     "cd: " + arguments
                     + ": No such file or directory"
             );
-            return;
         }
-
-        currentDirectory = newDir;
     }
 }
