@@ -7,9 +7,12 @@ import java.util.Set;
 public class Main {
 
     private static final Set<String> BUILTINS
-            = Set.of("echo", "exit", "type","pwd");
+            = Set.of("echo", "exit", "type", "pwd", "cd");
+    private static File currentDirectory = new File(System.getProperty("user.dir"));
+    
 
     public static void main(String[] args) {
+
         Scanner scanner = new Scanner(System.in);
 
         while (true) {
@@ -44,7 +47,10 @@ public class Main {
                 case "pwd":
                     handlePwd(arguments);
                     break;
+                case "cd":
 
+                    handleCd(arguments);
+                    break;
                 default:
                     runExternalCommand(parts);
             }
@@ -110,7 +116,6 @@ public class Main {
 
         try {
 
-           
             ProcessBuilder processBuilder
                     = new ProcessBuilder(parts);
 
@@ -128,7 +133,27 @@ public class Main {
             e.printStackTrace();
         }
     }
+
     private static void handlePwd(String arguments) {
-        System.out.println(System.getProperty("user.dir"));
+        System.out.println(currentDirectory.getAbsolutePath());
+    }
+
+    private static void handleCd(String arguments) {
+
+        if (arguments.isEmpty()) {
+            return;
+        }
+
+        File newDir = new File(arguments);
+
+        if (!newDir.exists() || !newDir.isDirectory()) {
+            System.out.println(
+                    "cd: " + arguments
+                    + ": No such file or directory"
+            );
+            return;
+        }
+
+        currentDirectory = newDir;
     }
 }
