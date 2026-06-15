@@ -43,9 +43,9 @@ public class Main {
     }
 
     private static void handleExit(String arguments) {
-        if (arguments.equals("0")) {
-            System.exit(0);
-        }
+        
+        System.exit(0);
+        
     }
 
     private static void handleEcho(String arguments) {
