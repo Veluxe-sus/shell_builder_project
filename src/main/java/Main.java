@@ -25,6 +25,7 @@ public class Main {
 
             // Print error message
             System.out.println(command + ": command not found");
+            }
         }
     }
 }
