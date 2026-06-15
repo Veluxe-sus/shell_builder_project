@@ -7,7 +7,7 @@ import java.util.Set;
 public class Main {
 
     private static final Set<String> BUILTINS
-            = Set.of("echo", "exit", "type");
+            = Set.of("echo", "exit", "type","pwd");
 
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);
@@ -39,6 +39,10 @@ public class Main {
 
                 case "type":
                     handleType(arguments);
+                    break;
+
+                case "pwd":
+                    handlePwd(arguments);
                     break;
 
                 default:
@@ -123,5 +127,8 @@ public class Main {
         } catch (Exception e) {
             e.printStackTrace();
         }
+    }
+    private static void handlePwd(String arguments) {
+        System.out.println(System.getProperty("user.dir"));
     }
 }
