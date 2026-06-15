@@ -141,8 +141,11 @@ public class Main {
     private static void handleCd(String arguments) {
 
         File newDir;
+        if (arguments.equals("~")) {
 
-        if (arguments.startsWith("/")) {
+        String home = System.getenv("HOME");
+        newDir = new File(home);
+        }else if (arguments.startsWith("/")) {
             // Absolute path
             newDir = new File(arguments);
         } else {
