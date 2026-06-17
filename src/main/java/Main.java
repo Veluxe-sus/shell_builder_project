@@ -100,7 +100,23 @@ public class Main {
         jobs.removeAll(jobsToRemove);
     }
 
-    
+    private static int getNextJobId() {
+        int id = 1;
+        while (true) {
+            boolean isUsed = false;
+            for (Job job : jobs) {
+                if (job.id == id) {
+                    isUsed = true;
+                    break;
+                }
+            }
+
+            if (!isUsed) {
+                return id;
+            }
+            id++;
+        }
+    }
 
     private static char getMarker(Job job) {
 
@@ -396,7 +412,7 @@ public class Main {
             } else {
 
                 Job job = new Job(
-                        nextJobId++,
+                        getNextJobId(),
                         process,
                         String.join(" ", parts)
                 );
