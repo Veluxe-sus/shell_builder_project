@@ -75,6 +75,32 @@ public class Main {
             }
 
             parts = commandParts.toArray(new String[0]);
+            parts = commandParts.toArray(new String[0]);
+
+            try {
+
+                if (redirection.stdoutFile != null) {
+
+                    new FileOutputStream(
+                            redirection.stdoutFile,
+                            redirection.appendStdout
+                    ).close();
+                }
+
+                if (redirection.stderrFile != null) {
+
+                    new FileOutputStream(
+                            redirection.stderrFile,
+                            redirection.appendStderr
+                    ).close();
+                }
+
+            } catch (IOException e) {
+
+                e.printStackTrace();
+            }
+
+            
 
             String command = parts[0];
 
