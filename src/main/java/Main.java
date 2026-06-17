@@ -6,6 +6,8 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Scanner;
 import java.util.Set;
+import java.io.FileOutputStream;
+import java.io.PrintStream;
 
 public class Main {
 
@@ -28,9 +30,31 @@ public class Main {
 
             String[] parts = parseInput(input);
 
+            String outputFile = null;
+
+            List<String> commandParts = new ArrayList<>();
+
+            for (int i = 0; i < parts.length; i++) {
+
+                if (parts[i].equals(">") || parts[i].equals("1>")) {
+
+                    outputFile = parts[++i];
+
+                } else {
+
+                    commandParts.add(parts[i]);
+                }
+            }
+
+            parts = commandParts.toArray(new String[0]);
+
             String command = parts[0];
+
             String arguments = parts.length > 1
-                    ? String.join(" ", Arrays.copyOfRange(parts, 1, parts.length))
+                    ? String.join(
+                            " ",
+                            Arrays.copyOfRange(parts, 1, parts.length)
+                    )
                     : "";
 
             switch (command) {
@@ -39,7 +63,7 @@ public class Main {
                     break;
 
                 case "echo":
-                    handleEcho(arguments);
+                    handleEcho(arguments, outputFile);
                     break;
 
                 case "type":
@@ -65,8 +89,30 @@ public class Main {
 
     }
 
-    private static void handleEcho(String arguments) {
-        System.out.println(arguments);
+    private static void handleEcho(
+            String arguments,
+            String outputFile) {
+
+        try {
+
+            if (outputFile == null) {
+
+                System.out.println(arguments);
+
+            } else {
+
+                try (PrintStream ps
+                        = new PrintStream(
+                                new FileOutputStream(outputFile))) {
+
+                    ps.println(arguments);
+                }
+            }
+
+        } catch (IOException e) {
+
+            e.printStackTrace();
+        }
     }
 
     private static void handleType(String command) {
@@ -107,7 +153,9 @@ public class Main {
         return null;
     }
 
-    private static void runExternalCommand(String[] parts) {
+    private static void runExternalCommand(
+            String[] parts,
+            String outputFile) {
 
         String executablePath = findExecutable(parts[0]);
 
@@ -121,10 +169,24 @@ public class Main {
             ProcessBuilder processBuilder
                     = new ProcessBuilder(parts);
 
+            processBuilder.directory(currentDirectory);
+
             Process process = processBuilder.start();
 
-            process.getInputStream()
-                    .transferTo(System.out);
+            if (outputFile == null) {
+
+                process.getInputStream()
+                        .transferTo(System.out);
+
+            } else {
+
+                try (FileOutputStream fos
+                        = new FileOutputStream(outputFile)) {
+
+                    process.getInputStream()
+                            .transferTo(fos);
+                }
+            }
 
             process.getErrorStream()
                     .transferTo(System.err);
@@ -132,6 +194,7 @@ public class Main {
             process.waitFor();
 
         } catch (Exception e) {
+
             e.printStackTrace();
         }
     }
