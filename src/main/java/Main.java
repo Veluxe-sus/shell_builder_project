@@ -575,6 +575,7 @@ public class Main {
     }
 
     private static void handleJobs() {
+
         cleanupCompletedJobs();
 
         int n = jobs.size();
@@ -584,13 +585,26 @@ public class Main {
             Job job = jobs.get(i);
 
             char marker = ' ';
-            if (i == n - 1) {
+
+            if (n == 1) {
 
                 marker = '+';
 
-            } else if (n >= 3 && i == n - 2) {
+            } else if (n == 2) {
 
-                marker = '-';
+                if (i == 0) {
+                    marker = '-';
+                } else {
+                    marker = '+';
+                }
+
+            } else {
+
+                if (i == n - 1) {
+                    marker = '+';
+                } else if (i == n - 2) {
+                    marker = '-';
+                }
             }
 
             System.out.printf(
