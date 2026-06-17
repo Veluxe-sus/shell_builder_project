@@ -552,11 +552,27 @@ public class Main {
 
     private static void handleJobs() {
 
-        for (Job job : jobs) {
+        int n = jobs.size();
+
+        for (int i = 0; i < n; i++) {
+
+            Job job = jobs.get(i);
+
+            char marker = ' ';
+
+            if (i == n - 1) {
+
+                marker = '+';
+
+            } else if (i == n - 2) {
+
+                marker = '-';
+            }
 
             System.out.printf(
-                    "[%d]+  %-24s%s%n",
+                    "[%d]%c  %-24s%s%n",
                     job.id,
+                    marker,
                     "Running",
                     job.command + " &"
             );
