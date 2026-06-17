@@ -280,26 +280,30 @@ public class Main {
     }
 
     private static void runExternalCommand(
-            String[] parts,
-            Redirection redirection, boolean background) {
+        String[] parts,
+        Redirection redirection,
+        boolean background) {
 
-        String executablePath = findExecutable(parts[0]);
+    String executablePath = findExecutable(parts[0]);
 
-        if (executablePath == null) {
-            System.out.println(parts[0] + ": command not found");
-            return;
-        }
+    if (executablePath == null) {
+        System.out.println(parts[0] + ": command not found");
+        return;
+    }
 
-        try {
+    try {
 
-            ProcessBuilder processBuilder
-                    = new ProcessBuilder(parts);
+        ProcessBuilder processBuilder =
+                new ProcessBuilder(parts);
 
-            processBuilder.directory(currentDirectory);
+        processBuilder.directory(currentDirectory);
 
-            Process process = processBuilder.start();
+        Process process = processBuilder.start();
 
-            // Handle stdout
+        if (!background) {
+
+            // Existing stdout/stderr handling
+
             if (redirection.stdoutFile == null) {
 
                 process.getInputStream()
@@ -307,17 +311,16 @@ public class Main {
 
             } else {
 
-                try (FileOutputStream fos
-                        = new FileOutputStream(
-                                redirection.stdoutFile,
-                                redirection.appendStdout)) {
+                try (FileOutputStream fos =
+                             new FileOutputStream(
+                                     redirection.stdoutFile,
+                                     redirection.appendStdout)) {
 
                     process.getInputStream()
                             .transferTo(fos);
                 }
             }
 
-            // Handle stderr
             if (redirection.stderrFile == null) {
 
                 process.getErrorStream()
@@ -325,42 +328,44 @@ public class Main {
 
             } else {
 
-                try (FileOutputStream fos
-                        = new FileOutputStream(
-                                redirection.stderrFile,
-                                redirection.appendStderr)) {
+                try (FileOutputStream fos =
+                             new FileOutputStream(
+                                     redirection.stderrFile,
+                                     redirection.appendStderr)) {
 
                     process.getErrorStream()
                             .transferTo(fos);
                 }
             }
 
-            if (!background) {
+            process.waitFor();
 
-                process.waitFor();
+        } else {
 
-            } else {
+            Job job = new Job(
+                    nextJobId++,
+                    process,
+                    String.join(" ", parts)
+            );
 
-                Job job
-                        = new Job(
-                                nextJobId++,
-                                process,
-                                String.join(" ", parts)
-                        );
+            jobs.add(job);
 
-                jobs.add(job);
+            System.out.println(
+                    "[" + job.id + "] "
+                    + process.pid()
+            );
 
-                System.out.println(
-                        "[" + job.id + "] "
-                        + process.pid()
-                );
-            }
-
-        } catch (Exception e) {
-
-            e.printStackTrace();
+            // IMPORTANT:
+            // NO waitFor()
+            // NO transferTo()
+            // Return immediately
         }
+
+    } catch (Exception e) {
+
+        e.printStackTrace();
     }
+}
 
     private static void handlePwd(String arguments) {
         System.out.println(currentDirectory.getAbsolutePath());
