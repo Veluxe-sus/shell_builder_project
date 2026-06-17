@@ -106,7 +106,7 @@ public class Main {
                     handleCd(arguments);
                     break;
                 default:
-                    runExternalCommand(parts, redirection.stdoutFile);
+                    runExternalCommand(parts, redirection);
             }
         }
     }
