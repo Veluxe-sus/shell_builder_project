@@ -105,6 +105,39 @@ public class Main {
         jobs.removeIf(job -> !job.process.isAlive());
     }
 
+    private static char getMarker(Job job) {
+
+        if (jobs.isEmpty()) {
+            return ' ';
+        }
+
+        int largestId = -1;
+        int secondLargestId = -1;
+
+        for (Job j : jobs) {
+
+            if (j.id > largestId) {
+
+                secondLargestId = largestId;
+                largestId = j.id;
+
+            } else if (j.id > secondLargestId) {
+
+                secondLargestId = j.id;
+            }
+        }
+
+        if (job.id == largestId) {
+            return '+';
+        }
+
+        if (job.id == secondLargestId) {
+            return '-';
+        }
+
+        return ' ';
+    }
+
     public static void main(String[] args) {
 
         Scanner scanner = new Scanner(System.in);
@@ -584,28 +617,7 @@ public class Main {
 
             Job job = jobs.get(i);
 
-            char marker = ' ';
-
-            if (n == 1) {
-
-                marker = '+';
-
-            } else if (n == 2) {
-
-                if (i == 0) {
-                    marker = '-';
-                } else {
-                    marker = '+';
-                }
-
-            } else {
-
-                if (i == n - 1) {
-                    marker = '+';
-                } else if (i == n - 2) {
-                    marker = '-';
-                }
-            }
+            char marker = getMarker(job);
 
             System.out.printf(
                     "[%d]%c  %-24s%s%n",
