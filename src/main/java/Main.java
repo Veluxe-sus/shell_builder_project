@@ -577,8 +577,6 @@ public class Main {
     private static void handleJobs() {
         cleanupCompletedJobs();
 
-        
-
         int n = jobs.size();
 
         for (int i = 0; i < n; i++) {
@@ -586,12 +584,11 @@ public class Main {
             Job job = jobs.get(i);
 
             char marker = ' ';
-
             if (i == n - 1) {
 
                 marker = '+';
 
-            } else if (i == n - 2) {
+            } else if (n >= 3 && i == n - 2) {
 
                 marker = '-';
             }
