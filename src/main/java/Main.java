@@ -280,92 +280,101 @@ public class Main {
     }
 
     private static void runExternalCommand(
-        String[] parts,
-        Redirection redirection,
-        boolean background) {
+            String[] parts,
+            Redirection redirection,
+            boolean background) {
 
-    String executablePath = findExecutable(parts[0]);
+        String executablePath = findExecutable(parts[0]);
 
-    if (executablePath == null) {
-        System.out.println(parts[0] + ": command not found");
-        return;
-    }
-
-    try {
-
-        ProcessBuilder processBuilder =
-                new ProcessBuilder(parts);
-
-        processBuilder.directory(currentDirectory);
-
-        Process process = processBuilder.start();
-
-        if (!background) {
-
-            // Existing stdout/stderr handling
-
-            if (redirection.stdoutFile == null) {
-
-                process.getInputStream()
-                        .transferTo(System.out);
-
-            } else {
-
-                try (FileOutputStream fos =
-                             new FileOutputStream(
-                                     redirection.stdoutFile,
-                                     redirection.appendStdout)) {
-
-                    process.getInputStream()
-                            .transferTo(fos);
-                }
-            }
-
-            if (redirection.stderrFile == null) {
-
-                process.getErrorStream()
-                        .transferTo(System.err);
-
-            } else {
-
-                try (FileOutputStream fos =
-                             new FileOutputStream(
-                                     redirection.stderrFile,
-                                     redirection.appendStderr)) {
-
-                    process.getErrorStream()
-                            .transferTo(fos);
-                }
-            }
-
-            process.waitFor();
-
-        } else {
-
-            Job job = new Job(
-                    nextJobId++,
-                    process,
-                    String.join(" ", parts)
-            );
-
-            jobs.add(job);
-
-            System.out.println(
-                    "[" + job.id + "] "
-                    + process.pid()
-            );
-
-            // IMPORTANT:
-            // NO waitFor()
-            // NO transferTo()
-            // Return immediately
+        if (executablePath == null) {
+            System.out.println(parts[0] + ": command not found");
+            return;
         }
 
-    } catch (Exception e) {
+        try {
 
-        e.printStackTrace();
+            ProcessBuilder processBuilder
+                    = new ProcessBuilder(parts);
+
+            processBuilder.directory(currentDirectory);
+
+            Process process = processBuilder.start();
+
+            if (!background) {
+
+                // Existing stdout/stderr handling
+                if (redirection.stdoutFile == null) {
+
+                    process.getInputStream()
+                            .transferTo(System.out);
+
+                } else {
+
+                    try (FileOutputStream fos
+                            = new FileOutputStream(
+                                    redirection.stdoutFile,
+                                    redirection.appendStdout)) {
+
+                        process.getInputStream()
+                                .transferTo(fos);
+                    }
+                }
+
+                if (redirection.stderrFile == null) {
+
+                    process.getErrorStream()
+                            .transferTo(System.err);
+
+                } else {
+
+                    try (FileOutputStream fos
+                            = new FileOutputStream(
+                                    redirection.stderrFile,
+                                    redirection.appendStderr)) {
+
+                        process.getErrorStream()
+                                .transferTo(fos);
+                    }
+                }
+
+                process.waitFor();
+
+            } else {
+
+                Job job = new Job(
+                        nextJobId++,
+                        process,
+                        String.join(" ", parts)
+                );
+
+                jobs.add(job);
+
+                System.out.println(
+                        "[" + job.id + "] "
+                        + process.pid()
+                );
+
+                new Thread(() -> {
+                    try {
+                        process.getInputStream()
+                                .transferTo(System.out);
+                    } catch (IOException e) {
+                    }
+                }).start();
+
+                new Thread(() -> {
+                    try {
+                        process.getErrorStream()
+                                .transferTo(System.err);
+                    } catch (IOException e) {
+                    }
+                }).start();
+            }
+        } catch (Exception e) {
+
+            e.printStackTrace();
+        }
     }
-}
 
     private static void handlePwd(String arguments) {
         System.out.println(currentDirectory.getAbsolutePath());
