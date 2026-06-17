@@ -62,25 +62,42 @@ public class Main {
 
     }
 
-    private static void reapJobs() {
+    private static void reapCompletedJobs() {
 
-        Iterator<Job> iterator
-                = jobs.iterator();
+        List<Job> jobsToRemove = new ArrayList<>();
 
-        while (iterator.hasNext()) {
+        int n = jobs.size();
 
-            Job job = iterator.next();
+        for (int i = 0; i < n; i++) {
+
+            Job job = jobs.get(i);
 
             if (!job.process.isAlive()) {
 
-                System.out.println(
-                        "[" + job.id + "] Done "
-                        + job.command
+                char marker = ' ';
+
+                if (i == n - 1) {
+
+                    marker = '+';
+
+                } else if (i == n - 2) {
+
+                    marker = '-';
+                }
+
+                System.out.printf(
+                        "[%d]%c  %-24s%s%n",
+                        job.id,
+                        marker,
+                        "Done",
+                        job.command
                 );
 
-                iterator.remove();
+                jobsToRemove.add(job);
             }
         }
+
+        jobs.removeAll(jobsToRemove);
     }
 
     public static void main(String[] args) {
@@ -88,7 +105,7 @@ public class Main {
         Scanner scanner = new Scanner(System.in);
 
         while (true) {
-            reapJobs();
+            reapCompletedJobs();
             System.out.print("$ ");
 
             String input = scanner.nextLine();
@@ -554,7 +571,7 @@ public class Main {
 
     private static void handleJobs() {
 
-        List<Job> jobsToRemove = new ArrayList<>();
+        reapCompletedJobs();
 
         int n = jobs.size();
 
@@ -573,30 +590,13 @@ public class Main {
                 marker = '-';
             }
 
-            if (job.process.isAlive()) {
-
-                System.out.printf(
-                        "[%d]%c  %-24s%s%n",
-                        job.id,
-                        marker,
-                        "Running",
-                        job.command + " &"
-                );
-
-            } else {
-
-                System.out.printf(
-                        "[%d]%c  %-24s%s%n",
-                        job.id,
-                        marker,
-                        "Done",
-                        job.command
-                );
-
-                jobsToRemove.add(job);
-            }
+            System.out.printf(
+                    "[%d]%c  %-24s%s%n",
+                    job.id,
+                    marker,
+                    "Running",
+                    job.command + " &"
+            );
         }
-
-        jobs.removeAll(jobsToRemove);
     }
 }
