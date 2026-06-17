@@ -184,16 +184,37 @@ public class Main {
 
         boolean inSingleQuotes = false;
         boolean inDoubleQuotes = false;
+        boolean escaping = false;
 
         for (int i = 0; i < input.length(); i++) {
 
             char ch = input.charAt(i);
 
-            if (ch == '\'' && !inDoubleQuotes) {
+            if (escaping) {
+
+                current.append(ch);
+
+                escaping = false;
+
+                continue;
+            }
+
+            if (ch == '\\'
+                    && !inSingleQuotes
+                    && !inDoubleQuotes) {
+
+                escaping = true;
+
+                continue;
+            }
+
+            if (ch == '\''
+                    && !inDoubleQuotes) {
 
                 inSingleQuotes = !inSingleQuotes;
 
-            } else if (ch == '"' && !inSingleQuotes) {
+            } else if (ch == '"'
+                    && !inSingleQuotes) {
 
                 inDoubleQuotes = !inDoubleQuotes;
 
