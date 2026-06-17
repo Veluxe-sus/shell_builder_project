@@ -8,6 +8,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Scanner;
 import java.util.Set;
+import java.util.Iterator;
 
 public class Main {
 
@@ -23,6 +24,39 @@ public class Main {
         boolean appendStdout;
         boolean appendStderr;
     }
+
+    private static class Job {
+
+        int id;
+        Process process;
+        String command;
+
+        Job(int id,
+                Process process,
+                String command) {
+
+            this.id = id;
+            this.process = process;
+            this.command = command;
+        }
+    }
+    private static final List<Job> jobs = new ArrayList<>();
+
+    private static int nextJobId = 1;
+    private static void updateJobs() {
+
+    Iterator<Job> iterator = jobs.iterator();
+
+    while (iterator.hasNext()) {
+
+        Job job = iterator.next();
+
+        if (!job.process.isAlive()) {
+
+            iterator.remove();
+        }
+    }
+}
 
     public static void main(String[] args) {
 
@@ -75,7 +109,19 @@ public class Main {
             }
 
             parts = commandParts.toArray(new String[0]);
-            parts = commandParts.toArray(new String[0]);
+
+            boolean background = false;
+
+            if (parts.length > 0
+                    && parts[parts.length - 1].equals("&")) {
+
+                background = true;
+
+                parts = Arrays.copyOf(
+                        parts,
+                        parts.length - 1
+                );
+            }
 
             try {
 
@@ -100,10 +146,7 @@ public class Main {
                 e.printStackTrace();
             }
 
-            
-
             String command = parts[0];
-
             String arguments = parts.length > 1
                     ? String.join(
                             " ",
@@ -130,6 +173,9 @@ public class Main {
                 case "cd":
 
                     handleCd(arguments);
+                    break;
+                case "jobs":
+                    handleJobs();
                     break;
                 default:
                     runExternalCommand(parts, redirection);
@@ -211,7 +257,7 @@ public class Main {
 
     private static void runExternalCommand(
             String[] parts,
-            Redirection redirection) {
+            Redirection redirection, boolean background) {
 
         String executablePath = findExecutable(parts[0]);
 
@@ -265,7 +311,26 @@ public class Main {
                 }
             }
 
-            process.waitFor();
+            if (!background) {
+
+                process.waitFor();
+
+            } else {
+
+                Job job
+                        = new Job(
+                                nextJobId++,
+                                process,
+                                String.join(" ", parts)
+                        );
+
+                jobs.add(job);
+
+                System.out.println(
+                        "[" + job.id + "] "
+                        + process.pid()
+                );
+            }
 
         } catch (Exception e) {
 
@@ -445,5 +510,17 @@ public class Main {
         }
 
         return tokens.toArray(new String[0]);
+    }
+
+    private static void handleJobs() {
+        updateJobs();
+
+        for (Job job : jobs) {
+
+            System.out.println(
+                    "[" + job.id + "] Running "
+                    + job.command
+            );
+        }
     }
 }
