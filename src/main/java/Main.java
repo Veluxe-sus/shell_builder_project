@@ -179,62 +179,129 @@ public class Main {
     private static String[] parseInput(String input) {
 
         List<String> tokens = new ArrayList<>();
-
         StringBuilder current = new StringBuilder();
 
         boolean inSingleQuotes = false;
         boolean inDoubleQuotes = false;
+
         boolean escaping = false;
+        boolean escapingInDoubleQuotes = false;
 
         for (int i = 0; i < input.length(); i++) {
 
             char ch = input.charAt(i);
 
+            // Handle escaped characters inside double quotes
+            if (escapingInDoubleQuotes) {
+
+                if (ch == '"' || ch == '\\') {
+
+                    current.append(ch);
+
+                } else {
+
+                    // Backslash is literal for all other characters
+                    current.append('\\');
+                    current.append(ch);
+                }
+
+                escapingInDoubleQuotes = false;
+                continue;
+            }
+
+            // Handle escaped characters outside quotes
             if (escaping) {
 
                 current.append(ch);
 
                 escaping = false;
+                continue;
+            }
+
+            // Backslashes inside single quotes are literal
+            if (inSingleQuotes) {
+
+                if (ch == '\'') {
+
+                    inSingleQuotes = false;
+
+                } else {
+
+                    current.append(ch);
+                }
 
                 continue;
             }
 
-            if (ch == '\\'
-                    && !inSingleQuotes
-                    && !inDoubleQuotes) {
+            // Handle backslashes inside double quotes
+            if (inDoubleQuotes) {
+
+                if (ch == '\\') {
+
+                    escapingInDoubleQuotes = true;
+
+                } else if (ch == '"') {
+
+                    inDoubleQuotes = false;
+
+                } else {
+
+                    current.append(ch);
+                }
+
+                continue;
+            }
+
+            // Handle backslashes outside quotes
+            if (ch == '\\') {
 
                 escaping = true;
-
                 continue;
             }
 
-            if (ch == '\''
-                    && !inDoubleQuotes) {
+            // Enter single quote mode
+            if (ch == '\'') {
 
-                inSingleQuotes = !inSingleQuotes;
+                inSingleQuotes = true;
+                continue;
+            }
 
-            } else if (ch == '"'
-                    && !inSingleQuotes) {
+            // Enter double quote mode
+            if (ch == '"') {
 
-                inDoubleQuotes = !inDoubleQuotes;
+                inDoubleQuotes = true;
+                continue;
+            }
 
-            } else if (Character.isWhitespace(ch)
-                    && !inSingleQuotes
-                    && !inDoubleQuotes) {
+            // Split arguments on whitespace
+            if (Character.isWhitespace(ch)) {
 
                 if (current.length() > 0) {
 
                     tokens.add(current.toString());
-
                     current.setLength(0);
                 }
 
-            } else {
-
-                current.append(ch);
+                continue;
             }
+
+            // Normal character
+            current.append(ch);
         }
 
+        // Handle trailing escape outside quotes
+        if (escaping) {
+
+            current.append('\\');
+        }
+
+        // Handle trailing backslash inside double quotes
+        if (escapingInDoubleQuotes) {
+
+            current.append('\\');
+        }
+
+        // Add the final token
         if (current.length() > 0) {
 
             tokens.add(current.toString());
