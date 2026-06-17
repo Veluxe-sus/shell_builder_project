@@ -551,13 +551,14 @@ public class Main {
     }
 
     private static void handleJobs() {
-        updateJobs();
 
         for (Job job : jobs) {
 
-            System.out.println(
-                    "[" + job.id + "] Running "
-                    + job.command
+            System.out.printf(
+                    "[%d]+  %-24s%s%n",
+                    job.id,
+                    "Running",
+                    job.command + " &"
             );
         }
     }
