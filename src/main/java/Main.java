@@ -5,10 +5,10 @@ import java.io.IOException;
 import java.io.PrintStream;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Scanner;
 import java.util.Set;
-import java.util.Iterator;
 
 public class Main {
 
@@ -178,7 +178,7 @@ public class Main {
                     handleJobs();
                     break;
                 default:
-                    runExternalCommand(parts, redirection);
+                    runExternalCommand(parts, redirection, background);
             }
         }
     }
