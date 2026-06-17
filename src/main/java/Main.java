@@ -166,7 +166,35 @@ public class Main {
             }
 
             String[] parts = parseInput(input);
+            // Extract background operator first
+            boolean background = false;
+            if (parts.length > 0 && parts[parts.length - 1].equals("&")) {
+                background = true;
+                parts = Arrays.copyOf(parts, parts.length - 1);
+            }
 
+            // --- NEW PIPELINE DETECTION LOGIC ---
+            List<List<String>> pipelineStages = new ArrayList<>();
+            List<String> currentStage = new ArrayList<>();
+
+            for (String part : parts) {
+                if (part.equals("|")) {
+                    pipelineStages.add(currentStage);
+                    currentStage = new ArrayList<>();
+                } else {
+                    currentStage.add(part);
+                }
+            }
+            pipelineStages.add(currentStage);
+
+            // If a pipe is detected, route to the pipeline handler
+            if (pipelineStages.size() > 1) {
+                runPipeline(pipelineStages, background);
+                continue; // Skip the rest of the loop for single commands
+            }
+            // --- END NEW PIPELINE DETECTION LOGIC ---
+
+            // ... your existing Redirection code starts here ...
             List<String> commandParts = new ArrayList<>();
 
             Redirection redirection = new Redirection();
@@ -646,5 +674,65 @@ public class Main {
 
         // Remove completed jobs after printing so they aren't reaped again later
         jobs.removeIf(job -> !job.process.isAlive());
+    }
+
+    private static void runPipeline(List<List<String>> pipelineStages, boolean background) {
+        List<ProcessBuilder> builders = new ArrayList<>();
+
+        // Validate and build each command in the pipeline
+        for (List<String> stage : pipelineStages) {
+            String command = stage.get(0);
+            String executablePath = findExecutable(command);
+
+            if (executablePath == null) {
+                System.out.println(command + ": command not found");
+                return;
+            }
+
+            ProcessBuilder pb = new ProcessBuilder(stage);
+            pb.directory(currentDirectory);
+            builders.add(pb);
+        }
+
+        try {
+            // Java natively handles hooking up stdout of Process(i) to stdin of Process(i+1)
+            List<Process> processes = ProcessBuilder.startPipeline(builders);
+            Process lastProcess = processes.get(processes.size() - 1);
+
+            if (!background) {
+                // Pipe the final stage's output directly to the shell's stdout.
+                // This blocks correctly for streaming commands like `tail -f`.
+                lastProcess.getInputStream().transferTo(System.out);
+                lastProcess.waitFor();
+            } else {
+                // If it's a background pipeline, track the final process as a Job
+                StringBuilder fullCommand = new StringBuilder();
+                for (int i = 0; i < pipelineStages.size(); i++) {
+                    fullCommand.append(String.join(" ", pipelineStages.get(i)));
+                    if (i < pipelineStages.size() - 1) {
+                        fullCommand.append(" | ");
+                    }
+                }
+
+                Job job = new Job(
+                        getNextJobId(),
+                        lastProcess,
+                        fullCommand.toString()
+                );
+
+                jobs.add(job);
+
+                System.out.println("[" + job.id + "] " + lastProcess.pid());
+
+                new Thread(() -> {
+                    try {
+                        lastProcess.getInputStream().transferTo(System.out);
+                    } catch (IOException ignored) {
+                    }
+                }).start();
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 }
