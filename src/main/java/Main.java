@@ -100,6 +100,11 @@ public class Main {
         jobs.removeAll(jobsToRemove);
     }
 
+    private static void cleanupCompletedJobs() {
+
+        jobs.removeIf(job -> !job.process.isAlive());
+    }
+
     public static void main(String[] args) {
 
         Scanner scanner = new Scanner(System.in);
@@ -570,8 +575,9 @@ public class Main {
     }
 
     private static void handleJobs() {
+        cleanupCompletedJobs();
 
-        reapCompletedJobs();
+        
 
         int n = jobs.size();
 
