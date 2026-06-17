@@ -1,7 +1,11 @@
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.io.PrintStream;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -232,8 +236,6 @@ public class Main {
 
             parts = commandParts.toArray(new String[0]);
 
-            
-
             if (parts.length > 0
                     && parts[parts.length - 1].equals("&")) {
 
@@ -270,37 +272,31 @@ public class Main {
 
             String command = parts[0];
             String arguments = parts.length > 1
-                    ? String.join(
-                            " ",
-                            Arrays.copyOfRange(parts, 1, parts.length)
-                    )
+                    ? String.join(" ", Arrays.copyOfRange(parts, 1, parts.length))
                     : "";
 
-            switch (command) {
-                case "exit":
-                    handleExit(arguments);
-                    break;
-
-                case "echo":
-                    handleEcho(arguments, redirection);
-                    break;
-
-                case "type":
-                    handleType(arguments);
-                    break;
-
-                case "pwd":
-                    handlePwd(arguments);
-                    break;
-                case "cd":
-
-                    handleCd(arguments);
-                    break;
-                case "jobs":
-                    handleJobs();
-                    break;
-                default:
-                    runExternalCommand(parts, redirection, background);
+            if (BUILTINS.contains(command)) {
+                PrintStream targetOut = System.out;
+                FileOutputStream fos = null;
+                try {
+                    if (redirection.stdoutFile != null) {
+                        fos = new FileOutputStream(redirection.stdoutFile, redirection.appendStdout);
+                        targetOut = new PrintStream(fos);
+                    }
+                    runBuiltin(command, arguments, targetOut);
+                } catch (IOException e) {
+                    e.printStackTrace();
+                } finally {
+                    if (fos != null) {
+                        targetOut.flush();
+                        try {
+                            fos.close();
+                        } catch (IOException e) {
+                        }
+                    }
+                }
+            } else {
+                runExternalCommand(parts, redirection, background);
             }
         }
     }
@@ -677,62 +673,191 @@ public class Main {
     }
 
     private static void runPipeline(List<List<String>> pipelineStages, boolean background) {
-        List<ProcessBuilder> builders = new ArrayList<>();
+        boolean hasBuiltin = pipelineStages.stream()
+                .anyMatch(stage -> BUILTINS.contains(stage.get(0)));
 
-        // Validate and build each command in the pipeline
-        for (List<String> stage : pipelineStages) {
-            String command = stage.get(0);
-            String executablePath = findExecutable(command);
-
-            if (executablePath == null) {
-                System.out.println(command + ": command not found");
-                return;
+        if (!hasBuiltin) {
+            // Original logic for purely external pipelines
+            List<ProcessBuilder> builders = new ArrayList<>();
+            for (List<String> stage : pipelineStages) {
+                String executablePath = findExecutable(stage.get(0));
+                if (executablePath == null) {
+                    System.out.println(stage.get(0) + ": command not found");
+                    return;
+                }
+                ProcessBuilder pb = new ProcessBuilder(stage);
+                pb.directory(currentDirectory);
+                builders.add(pb);
             }
+            try {
+                List<Process> processes = ProcessBuilder.startPipeline(builders);
+                Process lastProcess = processes.get(processes.size() - 1);
 
-            ProcessBuilder pb = new ProcessBuilder(stage);
-            pb.directory(currentDirectory);
-            builders.add(pb);
+                if (!background) {
+                    lastProcess.getInputStream().transferTo(System.out);
+                    lastProcess.waitFor();
+                } else {
+                    StringBuilder fullCommand = new StringBuilder();
+                    for (int i = 0; i < pipelineStages.size(); i++) {
+                        fullCommand.append(String.join(" ", pipelineStages.get(i)));
+                        if (i < pipelineStages.size() - 1) {
+                            fullCommand.append(" | ");
+                        }
+                    }
+                    Job job = new Job(getNextJobId(), lastProcess, fullCommand.toString());
+                    jobs.add(job);
+                    System.out.println("[" + job.id + "] " + lastProcess.pid());
+                    new Thread(() -> {
+                        try {
+                            lastProcess.getInputStream().transferTo(System.out);
+                        } catch (IOException ignored) {
+                        }
+                    }).start();
+                }
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+            return;
         }
 
+        // Manual I/O routing for pipelines containing built-ins
         try {
-            // Java natively handles hooking up stdout of Process(i) to stdin of Process(i+1)
-            List<Process> processes = ProcessBuilder.startPipeline(builders);
-            Process lastProcess = processes.get(processes.size() - 1);
+            InputStream currentInput = null;
+            List<Process> externalProcesses = new ArrayList<>();
 
-            if (!background) {
-                // Pipe the final stage's output directly to the shell's stdout.
-                // This blocks correctly for streaming commands like `tail -f`.
-                lastProcess.getInputStream().transferTo(System.out);
-                lastProcess.waitFor();
-            } else {
-                // If it's a background pipeline, track the final process as a Job
-                StringBuilder fullCommand = new StringBuilder();
-                for (int i = 0; i < pipelineStages.size(); i++) {
-                    fullCommand.append(String.join(" ", pipelineStages.get(i)));
-                    if (i < pipelineStages.size() - 1) {
-                        fullCommand.append(" | ");
+            for (int i = 0; i < pipelineStages.size(); i++) {
+                List<String> stage = pipelineStages.get(i);
+                String cmd = stage.get(0);
+                String arguments = stage.size() > 1 ? String.join(" ", stage.subList(1, stage.size())) : "";
+                boolean isLast = (i == pipelineStages.size() - 1);
+
+                if (BUILTINS.contains(cmd)) {
+                    // Drain and discard any input piped into built-ins (since they don't read stdin)
+                    if (currentInput != null) {
+                        InputStream toDrain = currentInput;
+                        new Thread(() -> {
+                            try {
+                                byte[] buf = new byte[8192];
+                                while (toDrain.read(buf) != -1) {
+                                }
+                            } catch (IOException ignored) {
+                            }
+                        }).start();
+                    }
+
+                    // Capture built-in output
+                    ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                    PrintStream customOut = new PrintStream(baos);
+
+                    runBuiltin(cmd, arguments, customOut);
+                    customOut.flush();
+
+                    if (!isLast) {
+                        currentInput = new ByteArrayInputStream(baos.toByteArray());
+                    } else {
+                        System.out.print(baos.toString());
+                    }
+                } else {
+                    // Start external process
+                    String executablePath = findExecutable(cmd);
+                    if (executablePath == null) {
+                        System.out.println(cmd + ": command not found");
+                        return;
+                    }
+
+                    ProcessBuilder pb = new ProcessBuilder(stage);
+                    pb.directory(currentDirectory);
+                    Process process = pb.start();
+                    externalProcesses.add(process);
+
+                    // Pipe preceding output into this process's stdin
+                    if (currentInput != null) {
+                        InputStream finalIn = currentInput;
+                        OutputStream processStdIn = process.getOutputStream();
+                        new Thread(() -> {
+                            try {
+                                finalIn.transferTo(processStdIn);
+                                processStdIn.close();
+                            } catch (IOException ignored) {
+                            }
+                        }).start();
+                    } else {
+                        process.getOutputStream().close();
+                    }
+
+                    if (!isLast) {
+                        currentInput = process.getInputStream();
+                    } else {
+                        process.getInputStream().transferTo(System.out);
                     }
                 }
-
-                Job job = new Job(
-                        getNextJobId(),
-                        lastProcess,
-                        fullCommand.toString()
-                );
-
-                jobs.add(job);
-
-                System.out.println("[" + job.id + "] " + lastProcess.pid());
-
-                new Thread(() -> {
-                    try {
-                        lastProcess.getInputStream().transferTo(System.out);
-                    } catch (IOException ignored) {
-                    }
-                }).start();
             }
+
+            // Await execution of external commands in the pipeline
+            for (Process p : externalProcesses) {
+                p.waitFor();
+            }
+
         } catch (Exception e) {
             e.printStackTrace();
+        }
+    }
+
+    private static void runBuiltin(String command, String arguments, PrintStream out) {
+        switch (command) {
+            case "exit":
+                System.exit(0);
+                break;
+            case "echo":
+                out.println(arguments);
+                break;
+            case "type":
+                if (BUILTINS.contains(arguments)) {
+                    out.println(arguments + " is a shell builtin");
+                } else {
+                    String executablePath = findExecutable(arguments);
+                    if (executablePath != null) {
+                        out.println(arguments + " is " + executablePath);
+                    } else {
+                        out.println(arguments + ": not found");
+                    }
+                }
+                break;
+            case "pwd":
+                out.println(currentDirectory.getAbsolutePath());
+                break;
+            case "cd":
+                File newDir;
+                if (arguments.equals("~")) {
+                    String home = System.getenv("HOME");
+                    newDir = new File(home != null ? home : "");
+                } else if (arguments.startsWith("/")) {
+                    newDir = new File(arguments);
+                } else {
+                    newDir = new File(currentDirectory, arguments);
+                }
+                try {
+                    newDir = newDir.getCanonicalFile();
+                    if (!newDir.exists() || !newDir.isDirectory()) {
+                        out.println("cd: " + arguments + ": No such file or directory");
+                    } else {
+                        currentDirectory = newDir;
+                    }
+                } catch (IOException e) {
+                    out.println("cd: " + arguments + ": No such file or directory");
+                }
+                break;
+            case "jobs":
+                for (Job job : jobs) {
+                    char marker = getMarker(job);
+                    if (job.process.isAlive()) {
+                        out.printf("[%d]%c  %-24s%s%n", job.id, marker, "Running", job.command + " &");
+                    } else {
+                        out.printf("[%d]%c  %-24s%s%n", job.id, marker, "Done", job.command);
+                    }
+                }
+                jobs.removeIf(job -> !job.process.isAlive());
+                break;
         }
     }
 }
