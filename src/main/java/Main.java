@@ -31,6 +31,8 @@ public class Main {
         Process process;
         String command;
 
+        boolean doneReported = false;
+
         Job(int id,
                 Process process,
                 String command) {
@@ -552,6 +554,8 @@ public class Main {
 
     private static void handleJobs() {
 
+        List<Job> jobsToRemove = new ArrayList<>();
+
         int n = jobs.size();
 
         for (int i = 0; i < n; i++) {
@@ -569,13 +573,30 @@ public class Main {
                 marker = '-';
             }
 
-            System.out.printf(
-                    "[%d]%c  %-24s%s%n",
-                    job.id,
-                    marker,
-                    "Running",
-                    job.command + " &"
-            );
+            if (job.process.isAlive()) {
+
+                System.out.printf(
+                        "[%d]%c  %-24s%s%n",
+                        job.id,
+                        marker,
+                        "Running",
+                        job.command + " &"
+                );
+
+            } else {
+
+                System.out.printf(
+                        "[%d]%c  %-24s%s%n",
+                        job.id,
+                        marker,
+                        "Done",
+                        job.command
+                );
+
+                jobsToRemove.add(job);
+            }
         }
+
+        jobs.removeAll(jobsToRemove);
     }
 }
