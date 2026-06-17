@@ -15,6 +15,15 @@ public class Main {
             = Set.of("echo", "exit", "type", "pwd", "cd");
     private static File currentDirectory = new File(System.getProperty("user.dir"));
 
+    private static class Redirection {
+
+        String stdoutFile;
+        String stderrFile;
+
+        boolean appendStdout;
+        boolean appendStderr;
+    }
+
     public static void main(String[] args) {
 
         Scanner scanner = new Scanner(System.in);
@@ -30,19 +39,38 @@ public class Main {
 
             String[] parts = parseInput(input);
 
-            String outputFile = null;
-
             List<String> commandParts = new ArrayList<>();
+
+            Redirection redirection = new Redirection();
 
             for (int i = 0; i < parts.length; i++) {
 
-                if (parts[i].equals(">") || parts[i].equals("1>")) {
+                switch (parts[i]) {
 
-                    outputFile = parts[++i];
+                    case ">":
+                    case "1>":
+                        redirection.stdoutFile = parts[++i];
+                        redirection.appendStdout = false;
+                        break;
 
-                } else {
+                    case ">>":
+                    case "1>>":
+                        redirection.stdoutFile = parts[++i];
+                        redirection.appendStdout = true;
+                        break;
 
-                    commandParts.add(parts[i]);
+                    case "2>":
+                        redirection.stderrFile = parts[++i];
+                        redirection.appendStderr = false;
+                        break;
+
+                    case "2>>":
+                        redirection.stderrFile = parts[++i];
+                        redirection.appendStderr = true;
+                        break;
+
+                    default:
+                        commandParts.add(parts[i]);
                 }
             }
 
@@ -63,7 +91,7 @@ public class Main {
                     break;
 
                 case "echo":
-                    handleEcho(arguments, outputFile);
+                    handleEcho(arguments, redirection);
                     break;
 
                 case "type":
@@ -78,7 +106,7 @@ public class Main {
                     handleCd(arguments);
                     break;
                 default:
-                    runExternalCommand(parts, outputFile);
+                    runExternalCommand(parts, redirection.stdoutFile);
             }
         }
     }
@@ -91,11 +119,11 @@ public class Main {
 
     private static void handleEcho(
             String arguments,
-            String outputFile) {
+            Redirection redirection) {
 
         try {
 
-            if (outputFile == null) {
+            if (redirection.stdoutFile == null) {
 
                 System.out.println(arguments);
 
@@ -103,7 +131,9 @@ public class Main {
 
                 try (PrintStream ps
                         = new PrintStream(
-                                new FileOutputStream(outputFile))) {
+                                new FileOutputStream(
+                                        redirection.stdoutFile,
+                                        redirection.appendStdout))) {
 
                     ps.println(arguments);
                 }
@@ -155,7 +185,7 @@ public class Main {
 
     private static void runExternalCommand(
             String[] parts,
-            String outputFile) {
+            Redirection redirection) {
 
         String executablePath = findExecutable(parts[0]);
 
@@ -173,7 +203,8 @@ public class Main {
 
             Process process = processBuilder.start();
 
-            if (outputFile == null) {
+            // Handle stdout
+            if (redirection.stdoutFile == null) {
 
                 process.getInputStream()
                         .transferTo(System.out);
@@ -181,15 +212,32 @@ public class Main {
             } else {
 
                 try (FileOutputStream fos
-                        = new FileOutputStream(outputFile)) {
+                        = new FileOutputStream(
+                                redirection.stdoutFile,
+                                redirection.appendStdout)) {
 
                     process.getInputStream()
                             .transferTo(fos);
                 }
             }
 
-            process.getErrorStream()
-                    .transferTo(System.err);
+            // Handle stderr
+            if (redirection.stderrFile == null) {
+
+                process.getErrorStream()
+                        .transferTo(System.err);
+
+            } else {
+
+                try (FileOutputStream fos
+                        = new FileOutputStream(
+                                redirection.stderrFile,
+                                redirection.appendStderr)) {
+
+                    process.getErrorStream()
+                            .transferTo(fos);
+                }
+            }
 
             process.waitFor();
 
