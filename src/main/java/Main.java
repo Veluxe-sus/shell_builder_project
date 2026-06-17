@@ -232,7 +232,7 @@ public class Main {
 
             parts = commandParts.toArray(new String[0]);
 
-            boolean background = false;
+            
 
             if (parts.length > 0
                     && parts[parts.length - 1].equals("&")) {
