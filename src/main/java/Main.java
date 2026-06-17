@@ -1,13 +1,13 @@
 
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.PrintStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Scanner;
 import java.util.Set;
-import java.io.FileOutputStream;
-import java.io.PrintStream;
 
 public class Main {
 
@@ -78,7 +78,7 @@ public class Main {
                     handleCd(arguments);
                     break;
                 default:
-                    runExternalCommand(parts);
+                    runExternalCommand(parts, outputFile);
             }
         }
     }
