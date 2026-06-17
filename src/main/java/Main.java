@@ -183,17 +183,23 @@ public class Main {
         StringBuilder current = new StringBuilder();
 
         boolean inSingleQuotes = false;
+        boolean inDoubleQuotes = false;
 
         for (int i = 0; i < input.length(); i++) {
 
             char ch = input.charAt(i);
 
-            if (ch == '\'') {
+            if (ch == '\'' && !inDoubleQuotes) {
 
                 inSingleQuotes = !inSingleQuotes;
 
+            } else if (ch == '"' && !inSingleQuotes) {
+
+                inDoubleQuotes = !inDoubleQuotes;
+
             } else if (Character.isWhitespace(ch)
-                    && !inSingleQuotes) {
+                    && !inSingleQuotes
+                    && !inDoubleQuotes) {
 
                 if (current.length() > 0) {
 
