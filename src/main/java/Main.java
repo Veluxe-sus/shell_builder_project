@@ -1,7 +1,9 @@
 
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Scanner;
 import java.util.Set;
 
@@ -24,7 +26,7 @@ public class Main {
                 continue;
             }
 
-            String[] parts = input.split(" ");
+            String[] parts = parseInput(input);
 
             String command = parts[0];
             String arguments = parts.length > 1
@@ -143,9 +145,9 @@ public class Main {
         File newDir;
         if (arguments.equals("~")) {
 
-        String home = System.getenv("HOME");
-        newDir = new File(home);
-        }else if (arguments.startsWith("/")) {
+            String home = System.getenv("HOME");
+            newDir = new File(home);
+        } else if (arguments.startsWith("/")) {
             // Absolute path
             newDir = new File(arguments);
         } else {
@@ -172,5 +174,45 @@ public class Main {
                     + ": No such file or directory"
             );
         }
+    }
+
+    private static String[] parseInput(String input) {
+
+        List<String> tokens = new ArrayList<>();
+
+        StringBuilder current = new StringBuilder();
+
+        boolean inSingleQuotes = false;
+
+        for (int i = 0; i < input.length(); i++) {
+
+            char ch = input.charAt(i);
+
+            if (ch == '\'') {
+
+                inSingleQuotes = !inSingleQuotes;
+
+            } else if (Character.isWhitespace(ch)
+                    && !inSingleQuotes) {
+
+                if (current.length() > 0) {
+
+                    tokens.add(current.toString());
+
+                    current.setLength(0);
+                }
+
+            } else {
+
+                current.append(ch);
+            }
+        }
+
+        if (current.length() > 0) {
+
+            tokens.add(current.toString());
+        }
+
+        return tokens.toArray(new String[0]);
     }
 }
