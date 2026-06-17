@@ -13,7 +13,7 @@ import java.util.Set;
 public class Main {
 
     private static final Set<String> BUILTINS
-            = Set.of("echo", "exit", "type", "pwd", "cd");
+            = Set.of("echo", "exit", "type", "pwd", "cd", "jobs");
     private static File currentDirectory = new File(System.getProperty("user.dir"));
 
     private static class Redirection {
@@ -43,26 +43,50 @@ public class Main {
     private static final List<Job> jobs = new ArrayList<>();
 
     private static int nextJobId = 1;
+
     private static void updateJobs() {
 
-    Iterator<Job> iterator = jobs.iterator();
+        Iterator<Job> iterator = jobs.iterator();
 
-    while (iterator.hasNext()) {
+        while (iterator.hasNext()) {
 
-        Job job = iterator.next();
+            Job job = iterator.next();
 
-        if (!job.process.isAlive()) {
+            if (!job.process.isAlive()) {
 
-            iterator.remove();
+                iterator.remove();
+            }
+        }
+
+    }
+
+    private static void reapJobs() {
+
+        Iterator<Job> iterator
+                = jobs.iterator();
+
+        while (iterator.hasNext()) {
+
+            Job job = iterator.next();
+
+            if (!job.process.isAlive()) {
+
+                System.out.println(
+                        "[" + job.id + "] Done "
+                        + job.command
+                );
+
+                iterator.remove();
+            }
         }
     }
-}
 
     public static void main(String[] args) {
 
         Scanner scanner = new Scanner(System.in);
 
         while (true) {
+            reapJobs();
             System.out.print("$ ");
 
             String input = scanner.nextLine();
