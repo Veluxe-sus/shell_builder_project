@@ -100,10 +100,7 @@ public class Main {
         jobs.removeAll(jobsToRemove);
     }
 
-    private static void cleanupCompletedJobs() {
-
-        jobs.removeIf(job -> !job.process.isAlive());
-    }
+    
 
     private static char getMarker(Job job) {
 
@@ -608,24 +605,30 @@ public class Main {
     }
 
     private static void handleJobs() {
-
-        cleanupCompletedJobs();
-
-        int n = jobs.size();
-
-        for (int i = 0; i < n; i++) {
-
-            Job job = jobs.get(i);
-
+        for (Job job : jobs) {
             char marker = getMarker(job);
 
-            System.out.printf(
-                    "[%d]%c  %-24s%s%n",
-                    job.id,
-                    marker,
-                    "Running",
-                    job.command + " &"
-            );
+            if (job.process.isAlive()) {
+                System.out.printf(
+                        "[%d]%c  %-24s%s%n",
+                        job.id,
+                        marker,
+                        "Running",
+                        job.command + " &"
+                );
+            } else {
+                // Note: Background jobs that are 'Done' do not typically append the '&' 
+                System.out.printf(
+                        "[%d]%c  %-24s%s%n",
+                        job.id,
+                        marker,
+                        "Done",
+                        job.command
+                );
+            }
         }
+
+        // Remove completed jobs after printing so they aren't reaped again later
+        jobs.removeIf(job -> !job.process.isAlive());
     }
 }
