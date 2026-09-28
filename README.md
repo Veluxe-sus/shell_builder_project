@@ -1,34 +1,40 @@
-[![progress-banner](https://backend.codecrafters.io/progress/shell/ed0927ea-94ea-4a18-824f-0efa7035a6a5)](https://app.codecrafters.io/users/Veluxe-sus?r=2qF)
+# A POSIX shell in Java
 
-This is a starting point for Java solutions to the
-["Build Your Own Shell" Challenge](https://app.codecrafters.io/courses/shell/overview).
+A working shell, written from scratch in one file of Java with no shell library
+behind it. Started from the CodeCrafters "Build Your Own Shell" challenge and
+carried past it into job control.
 
-In this challenge, you'll build your own POSIX compliant shell that's capable of
-interpreting shell commands, running external programs and builtin commands like
-cd, pwd, echo and more. Along the way, you'll learn about shell command parsing,
-REPLs, builtin commands, and more.
-
-**Note**: If you're viewing this repo on GitHub, head over to
-[codecrafters.io](https://codecrafters.io) to try the challenge.
-
-# Passing the first stage
-
-The entry point for your `shell` implementation is in `src/main/java/Main.java`.
-Study and uncomment the relevant code, then run the command below to execute the
-tests on our servers:
-
-```sh
-codecrafters submit
+```bash
+mvn -q package
+./your_program.sh
 ```
 
-Time to move on to the next stage!
+## What it does
 
-# Stage 2 & beyond
+**Builtins** — `echo`, `exit`, `type`, `pwd`, `cd`, `jobs`. `cd` handles `~`,
+absolute paths and relative paths, and reports a missing directory rather than
+silently staying put.
 
-Note: This section is for stages 2 and beyond.
+**External commands** resolved by walking `PATH` in order, so `type` can tell you
+whether a name is a builtin or the file it would actually run.
 
-1. Ensure you have `mvn` installed locally
-1. Run `./your_program.sh` to run your program, which is implemented in
-   `src/main/java/Main.java`.
-1. Run `codecrafters submit` to submit your solution to CodeCrafters. Test
-   output will be streamed to your terminal.
+**Quoting** handled by a hand-written tokeniser, not `String.split`. Single quotes
+take everything literally. Double quotes keep backslash escapes for `"` and `\`
+and leave a backslash literal in front of anything else. Outside quotes, a
+backslash escapes the next character. This is the part of a shell that looks easy
+and is not — most of the parser is this.
+
+**Redirection** — `>`, `1>`, `>>`, `1>>` for stdout, `2>` and `2>>` for stderr,
+including on a command inside a pipeline.
+
+**Pipelines** of any length, each stage in its own process, with the file
+descriptors wired between them.
+
+**Background jobs** with a trailing `&`. Running jobs get an id, `jobs` lists
+them with the usual `+` and `-` markers for the current and previous job, and
+finished jobs are reaped and reported instead of hanging around as zombies.
+
+## Layout
+
+`src/main/java/Main.java` — 863 lines. The interesting parts are `parseInput`
+for tokenising, `runPipeline` for process wiring, and the job table at the top.
